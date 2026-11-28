@@ -1,5 +1,8 @@
 site_name: TelemetryMesh
 site_description: Microservices observability lab — k3d + FastAPI + OpenTelemetry + LGTM
+repo_url: https://github.com/nitinkc/TelemetryMesh.git
+repo_name: TelemetryMesh
+site_url: https://nitinkc.github.io/TelemetryMesh/
 
 theme:
   name: material
