@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="glean-artifact-type" content="visual_content">
+  <title>Cloud-Native Observability Architecture</title>
+  <style>
+    :root {
+      --artifact-background: #ffffff;
+      --artifact-background-light: #f8fafc;
+      --artifact-background-mid: #f1f5f9;
+      --artifact-border-light: #e2e8f0;
+      --artifact-border-dark: #cbd5e1;
+      --artifact-primary-brand: #3559e6;
+      --artifact-primary-highlight: #0d0f14;
+      --artifact-primary-hover: #2442b8;
+      --artifact-selected: #eaeefc;
+      --artifact-text-primary: #0f172a;
+      --artifact-text-secondary: #475569;
+      --artifact-text-highlight: #e8eefc;
+      --artifact-positive-background: #e8f6ee;
+      --artifact-positive-text: #059669;
+      --artifact-positive: #10b981;
+      --artifact-warning-background: #fef3c7;
+      --artifact-warning-text: #b45309;
+      --artifact-warning: #f59e0b;
+      --artifact-metric-background: #eff6ff;
+      --artifact-metric-text: #1d4ed8;
+      --artifact-metric: #3b82f6;
+      --artifact-negative: #dc4c4c;
+    }
+    html[data-theme='dark'] {
+      --artifact-background: #0a0b0e;
+      --artifact-background-light: #121419;
+      --artifact-background-mid: #181b22;
+      --artifact-border-light: #23262e;
+      --artifact-border-dark: #343844;
+      --artifact-primary-brand: #6a92ff;
+      --artifact-primary-highlight: #f5f7fb;
+      --artifact-primary-hover: #88a8ff;
+      --artifact-selected: #1a2030;
+      --artifact-text-primary: #eef0f4;
+      --artifact-text-secondary: #9aa0ad;
+      --artifact-text-highlight: #14213d;
+      --artifact-positive-background: #0e2a1d;
+      --artifact-positive-text: #34d399;
+      --artifact-positive: #10b981;
+      --artifact-warning-background: #271a06;
+      --artifact-warning-text: #fbbf24;
+      --artifact-warning: #f59e0b;
+      --artifact-metric-background: #0f233d;
+      --artifact-metric-text: #60a5fa;
+      --artifact-metric: #3b82f6;
+      --artifact-negative: #ff6b6b;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--artifact-background);
+      color: var(--artifact-text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      padding: 32px 24px 64px;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .eyebrow {
+      font-family: "SF Mono", "IBM Plex Mono", "Cascadia Code", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--artifact-primary-brand);
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--artifact-text-primary);
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      font-size: 16px;
+      color: var(--artifact-text-secondary);
+      max-width: 760px;
+      margin-bottom: 32px;
+    }
+    
+    /* Interactive Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--artifact-border-light);
+      padding-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: var(--artifact-background-light);
+      border: 1px solid var(--artifact-border-light);
+      color: var(--artifact-text-secondary);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .filter-btn:hover {
+      background: var(--artifact-background-mid);
+      color: var(--artifact-text-primary);
+    }
+    .filter-btn.active {
+      background: var(--artifact-primary-brand);
+      color: #ffffff;
+      border-color: var(--artifact-primary-brand);
+    }
+
+    /* Pillars Grid */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 768px) {
+      .pillars-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .pillar-card {
+      background: var(--artifact-background);
+      border: 1px solid var(--artifact-border-light);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pillar-card.highlight {
+      border-color: var(--artifact-primary-brand);
+      box-shadow: 0 4px 14px rgba(53, 89, 230, 0.08);
+    }
+    .pillar-card.dimmed {
+      opacity: 0.35;
+    }
+    .pillar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: "SF Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .badge-metric {
+      background: var(--artifact-metric-background);
+      color: var(--artifact-metric-text);
+    }
+    .badge-log {
+      background: var(--artifact-warning-background);
+      color: var(--artifact-warning-text);
+    }
+    .badge-trace {
+      background: var(--artifact-positive-background);
+      color: var(--artifact-positive-text);
+    }
+    .pillar-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .pillar-desc {
+      font-size: 13px;
+      color: var(--artifact-text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .feature-list {
+      list-style: none;
+      font-size: 13px;
+      color: var(--artifact-text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: auto;
+    }
+    .feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.4;
+    }
+    .feature-item code {
+      font-family: "SF Mono", monospace;
+      font-size: 11px;
+      background: var(--artifact-background-mid);
+      padding: 2px 5px;
+      border-radius: 3px;
+      color: var(--artifact-text-primary);
+    }
+
+    /* Pipeline Architecture Section */
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pipeline-wrapper {
+      background: var(--artifact-background-light);
+      border: 1px solid var(--artifact-border-light);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .pipeline-flow {
+        grid-template-columns: 1fr;
+      }
+      .pipeline-arrow {
+        transform: rotate(90deg);
+        justify-content: center;
+      }
+    }
+    .pipeline-step {
+      background: var(--artifact-background);
+      border: 1px solid var(--artifact-border-light);
+      border-radius: 6px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+    .step-num {
+      font-family: "SF Mono", monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--artifact-primary-brand);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .step-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .step-desc {
+      font-size: 11px;
+      color: var(--artifact-text-secondary);
+    }
+    .pipeline-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--artifact-text-secondary);
+      font-size: 18px;
+    }
+
+    /* Interactive Scenario Inspector */
+    .inspector-card {
+      background: var(--artifact-background);
+      border: 1px solid var(--artifact-border-light);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+    .tab-nav {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--artifact-border-light);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--artifact-text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn:hover {
+      color: var(--artifact-text-primary);
+      background: var(--artifact-background-light);
+    }
+    .tab-btn.active {
+      background: var(--artifact-selected);
+      color: var(--artifact-primary-brand);
+      font-weight: 600;
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .code-box {
+      background: var(--artifact-background-light);
+      border: 1px solid var(--artifact-border-light);
+      border-radius: 6px;
+      padding: 14px;
+      font-family: "SF Mono", monospace;
+      font-size: 12px;
+      color: var(--artifact-text-primary);
+      overflow-x: auto;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    /* Summary Matrix */
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    .matrix-table th {
+      font-family: "SF Mono", monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--artifact-text-secondary);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--artifact-border-dark);
+    }
+    .matrix-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--artifact-border-light);
+      color: var(--artifact-text-primary);
+    }
+    .matrix-table tr:hover td {
+      background: var(--artifact-background-light);
+    }
+
+    /* Smart PDF Print Rules */
+    @media print {
+      @page { size: auto !important; }
+      body {
+        margin: 0;
+        padding: 0.4in 0.6in;
+        background: #fff;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .container {
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      .filter-bar, .tab-nav, button {
+        display: none !important;
+      }
+      .pillar-card, .pipeline-wrapper, .inspector-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid rgba(0,0,0,0.12) !important;
+      }
+      .tab-content {
+        display: block !important;
+        margin-bottom: 16px;
+      }
+    }
+  </style>
+<meta name="glean-provenance" content="{&quot;generation_id&quot;:&quot;5d71e6f81bb34883b3ed44f2a0230a1b.1&quot;,&quot;generated_at&quot;:&quot;2026-11-28T05:18:49Z&quot;,&quot;model&quot;:&quot;Glean Assistant 571.123&quot;}"></head>
+<body>
+  <div class="container" data-glean-id="container-root">
+    <div class="eyebrow" data-glean-id="eyebrow-label">SYSTEM ARCHITECTURE &amp; OBSERVABILITY</div>
+    <h1 data-glean-id="main-title">Cloud-Native Observability Architecture</h1>
+    <p class="subtitle" data-glean-id="main-subtitle">
+      A unified framework for distributed microservices: correlating metrics, structured logs, and W3C distributed traces across Kubernetes clusters.
+    </p>
+
+    <!-- Interactive Pillar Filter -->
+    <div class="filter-bar" data-glean-id="filter-toolbar">
+      <button type="button" class="filter-btn active" data-pillar="all" onclick="filterPillars('all', this)">View All Pillars</button>
+      <button type="button" class="filter-btn" data-pillar="metrics" onclick="filterPillars('metrics', this)">Metrics Focus</button>
+      <button type="button" class="filter-btn" data-pillar="logs" onclick="filterPillars('logs', this)">Logs Focus</button>
+      <button type="button" class="filter-btn" data-pillar="traces" onclick="filterPillars('traces', this)">Traces Focus</button>
+    </div>
+
+    <!-- The 3 Pillars Cards -->
+    <div class="pillars-grid" data-glean-id="grid-pillars">
+      <div class="pillar-card" id="card-metrics" data-glean-id="pillar-metrics">
+        <div class="pillar-header">
+          <span class="badge badge-metric">METRICS</span>
+          <span style="font-size: 11px; color: var(--artifact-text-secondary);">State &amp; Saturation</span>
+        </div>
+        <div class="pillar-title">Health &amp; Saturation</div>
+        <div class="pillar-desc">Continuous numeric aggregations for real-time alerting, SLIs/SLOs, and cluster capacity planning.</div>
+        <ul class="feature-list">
+          <li class="feature-item"><span>•</span> <span><strong>cAdvisor:</strong> Container CPU, Memory Working Set</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>kube-state-metrics:</strong> Pod restarts, OOMKills</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>RED Signals:</strong> Rate, Errors, and Duration</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Storage/Engines:</strong> <code>Prometheus</code>, <code>VictoriaMetrics</code></span></li>
+        </ul>
+      </div>
+
+      <div class="pillar-card" id="card-logs" data-glean-id="pillar-logs">
+        <div class="pillar-header">
+          <span class="badge badge-log">LOGS</span>
+          <span style="font-size: 11px; color: var(--artifact-text-secondary);">Event Context</span>
+        </div>
+        <div class="pillar-title">Context &amp; Forensics</div>
+        <div class="pillar-desc">Timestamped structured events providing deep execution context when an anomaly or alert occurs.</div>
+        <ul class="feature-list">
+          <li class="feature-item"><span>•</span> <span><strong>Format:</strong> High-throughput structured JSON</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Context:</strong> Auto-injected <code>trace_id</code> and <code>span_id</code></span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Levels:</strong> <code>INFO</code> baseline, dynamic <code>DEBUG</code> toggle</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Storage/Engines:</strong> <code>FluentBit</code>, <code>Grafana Loki</code></span></li>
+        </ul>
+      </div>
+
+      <div class="pillar-card" id="card-traces" data-glean-id="pillar-traces">
+        <div class="pillar-header">
+          <span class="badge badge-trace">TRACES</span>
+          <span style="font-size: 11px; color: var(--artifact-text-secondary);">End-to-End Latency</span>
+        </div>
+        <div class="pillar-title">Path &amp; Latency</div>
+        <div class="pillar-desc">Request journey through microservices, pinpointing downstream bottlenecks and network latency.</div>
+        <ul class="feature-list">
+          <li class="feature-item"><span>•</span> <span><strong>Protocol:</strong> W3C Trace Context (<code>traceparent</code>)</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Propagation:</strong> Header propagation across 3–4 replicas</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Waterfall:</strong> Visual span hierarchy with timings</span></li>
+          <li class="feature-item"><span>•</span> <span><strong>Storage/Engines:</strong> <code>OpenTelemetry</code>, <code>Tempo</code></span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Dataflow Pipeline -->
+    <div class="section-title" data-glean-id="title-pipeline">Pipeline Architecture (OTLP Flow)</div>
+    <div class="pipeline-wrapper" data-glean-id="section-pipeline">
+      <div class="pipeline-flow">
+        <div class="pipeline-step" data-glean-id="step-source">
+          <div class="step-num">Step 1</div>
+          <div class="step-title">Workloads</div>
+          <div class="step-desc">Kubernetes Pods instrumented with OpenTelemetry SDK</div>
+        </div>
+        <div class="pipeline-arrow">➔</div>
+        <div class="pipeline-step" data-glean-id="step-collector">
+          <div class="step-num">Step 2</div>
+          <div class="step-title">OTel Collector</div>
+          <div class="step-desc">DaemonSet / Deployment buffering &amp; tail-sampling</div>
+        </div>
+        <div class="pipeline-arrow">➔</div>
+        <div class="pipeline-step" data-glean-id="step-storage">
+          <div class="step-num">Step 3</div>
+          <div class="step-title">PLG Storage</div>
+          <div class="step-desc">Prometheus (Metrics), Loki (Logs), Tempo (Traces)</div>
+        </div>
+        <div class="pipeline-arrow">➔</div>
+        <div class="pipeline-step" data-glean-id="step-analysis">
+          <div class="step-num">Step 4</div>
+          <div class="step-title">Grafana &amp; Alerts</div>
+          <div class="step-desc">Unified dashboards, alerts, and trace-to-log pivots</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Correlation Inspector -->
+    <div class="section-title" data-glean-id="title-inspector">Triage Scenario: Trace-to-Log Correlation</div>
+    <div class="inspector-card" data-glean-id="section-inspector">
+      <div class="tab-nav">
+        <button type="button" class="tab-btn active" onclick="showTab('tab-propagation', this)">1. W3C Header Propagation</button>
+        <button type="button" class="tab-btn" onclick="showTab('tab-json-log', this)">2. Structured JSON Log</button>
+        <button type="button" class="tab-btn" onclick="showTab('tab-promql', this)">3. Multi-Replica PromQL Query</button>
+      </div>
+
+      <div id="tab-propagation" class="tab-content active" data-glean-id="tab-content-propagation">
+        <p style="font-size: 13px; color: var(--artifact-text-secondary); margin-bottom: 8px;">
+          Incoming HTTP request carries W3C standard traceparent header through API Gateway down to replicas:
+        </p>
+        <div class="code-box">
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+              │  └───────────────┬────────────────┘ └───────┬────────┘ └─┬┘
+          version          Trace ID (16 bytes)      Span ID (8 bytes)  flags
+        </div>
+      </div>
+
+      <div id="tab-json-log" class="tab-content" data-glean-id="tab-content-json">
+        <p style="font-size: 13px; color: var(--artifact-text-secondary); margin-bottom: 8px;">
+          Log emitted by <code>order-service-pod-2</code> automatically containing correlation fields:
+        </p>
+        <div class="code-box">
+{
+  "timestamp": "2026-11-27T14:32:01.452Z",
+  "level": "INFO",
+  "service.name": "order-service",
+  "pod.name": "order-service-7f8b9-x1y2",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "span_id": "00f067aa0ba902b7",
+  "message": "Checkout initiated for customer_id=8921"
+}
+        </div>
+      </div>
+
+      <div id="tab-promql" class="tab-content" data-glean-id="tab-content-promql">
+        <p style="font-size: 13px; color: var(--artifact-text-secondary); margin-bottom: 8px;">
+          Prometheus query tracking Memory Working Set against Container Limits across all 3–4 replicas:
+        </p>
+        <div class="code-box">
+sum(container_memory_working_set_bytes{container="order-service"}) by (pod)
+/
+sum(kube_pod_container_resource_limits{resource="memory", container="order-service"}) by (pod) * 100
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparative Matrix Table -->
+    <div class="section-title" data-glean-id="title-matrix">Comparison Matrix</div>
+    <div style="background: var(--artifact-background); border: 1px solid var(--artifact-border-light); border-radius: 8px; overflow: hidden; margin-bottom: 32px;">
+      <table class="matrix-table" data-glean-id="table-comparison">
+        <thead>
+          <tr>
+            <th>Telemetry Signal</th>
+            <th>Primary Question Answered</th>
+            <th>Data Volume / Cost</th>
+            <th>Recommended Retention</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Metrics</strong></td>
+            <td>"Is there a problem right now?" (Alerting &amp; Trends)</td>
+            <td>Low (Numeric time-series)</td>
+            <td>30–90 Days</td>
+          </tr>
+          <tr>
+            <td><strong>Traces</strong></td>
+            <td>"Where is the latency or error bottleneck?"</td>
+            <td>High (Needs Tail-Sampling)</td>
+            <td>7–14 Days</td>
+          </tr>
+          <tr>
+            <td><strong>Logs</strong></td>
+            <td>"Why did the specific error happen?" (Forensics)</td>
+            <td>Very High (Structured JSON)</td>
+            <td>14–30 Days</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    function filterPillars(pillar, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const cards = {
+        metrics: document.getElementById('card-metrics'),
+        logs: document.getElementById('card-logs'),
+        traces: document.getElementById('card-traces')
+      };
+
+      if (pillar === 'all') {
+        Object.values(cards).forEach(card => {
+          card.classList.remove('dimmed', 'highlight');
+        });
+      } else {
+        Object.keys(cards).forEach(key => {
+          if (key === pillar) {
+            cards[key].classList.add('highlight');
+            cards[key].classList.remove('dimmed');
+          } else {
+            cards[key].classList.remove('highlight');
+            cards[key].classList.add('dimmed');
+          }
+        });
+      }
+    }
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    // GleanBridge PDF Print Integration
+    if (window.GleanBridge && window.GleanBridge.postMessage) {
+      window.GleanBridge.postMessage({
+        actionId: 'export-pdf',
+        type: 'glean-add-menu',
+        metadata: { label: 'Export as PDF', icon: 'export' }
+      });
+      window.GleanBridge.onMessage('action', function(data) {
+        if (data.actionId === 'export-pdf') window.print();
+      });
+    }
+  </script>
+
+
+<footer data-glean-ai-provenance="visible" role="contentinfo">Co-authored with AI from Glean · gen:5d71e6f81bb34883b3ed44f2a0230a1b.1 · 2026-11-28T05:18:49Z</footer></body></html>

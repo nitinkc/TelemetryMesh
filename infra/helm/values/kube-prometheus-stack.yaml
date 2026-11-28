@@ -39,18 +39,14 @@ grafana:
       label: grafana_dashboard
       labelValue: "1"
       folderAnnotation: grafana_folder
+    datasources:
+      # The chart's built-in Prometheus datasource already gets uid "prometheus"
+      # — attach the exemplar → Tempo link to it directly. Provisioning a second
+      # datasource with the same uid crashes Grafana at startup.
+      exemplarTraceIdDestinations:
+        datasourceUid: tempo
+        traceIdLabelName: trace_id
   additionalDataSources:
-    # Chart's built-in Prometheus datasource gets a random UID — add our own
-    # with a fixed UID so dashboard JSON can reference it deterministically.
-    - name: Prometheus-lab
-      uid: prometheus
-      type: prometheus
-      access: proxy
-      url: http://obs-prom-kube-prometheus-stack-prometheus:9090
-      jsonData:
-        exemplarTraceIdDestinations:
-          - name: trace_id
-            datasourceUid: tempo
     - name: Loki
       uid: loki
       type: loki

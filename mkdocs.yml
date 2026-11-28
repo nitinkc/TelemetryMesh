@@ -1,0 +1,107 @@
+site_name: TelemetryMesh
+site_description: Microservices observability lab — k3d + FastAPI + OpenTelemetry + LGTM
+
+theme:
+  name: material
+  language: en
+  features:
+    # Navigation
+    - navigation.tabs
+    - navigation.tracking
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.path
+    - navigation.top # Back-to-top button
+    - navigation.footer # Prev/Next page links
+    # navigation.instant disabled — breaks live reload (re-enable for production builds)
+    # - navigation.instant
+    # - navigation.instant.progress
+    # Search
+    - search.suggest
+    - search.highlight
+    - search.share
+    # Content
+    - content.code.copy
+    - content.code.annotate # (1) style code annotations
+    - content.tabs.link # Sync tabs across page
+    - content.tooltips
+    # TOC
+    - toc.integrate
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: brown
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: brown
+      accent: blue
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search:
+      lang: en
+  - mkdocs_quiz
+  - mermaid2
+  - glightbox
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      use_pygments: true
+      guess_lang: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - toc:
+      permalink: true
+      title: On this page
+  - abbr
+  - attr_list
+  - md_in_html
+  - pymdownx.snippets:
+      base_path: docs
+  - tables
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Theory: theory.md
+  - Architecture: architecture.md
+  - Services:
+      - services/index.md
+      - edge-gateway: services/edge-gateway.md
+      - order-service: services/order-service.md
+      - payment-service: services/payment-service.md
+      - inventory-service: services/inventory-service.md
+  - Telemetry library: telemetry-library.md
+  - Observability stack: observability-stack.md
+  - Infrastructure: infrastructure.md
+  - Traffic & chaos: traffic-and-chaos.md
+  - Runbooks:
+      - runbooks/index.md
+      - A — Log levels: runbooks/log-levels.md
+      - B — Latency bottleneck: runbooks/latency-bottleneck.md
+      - C — OOMKill & self-heal: runbooks/oomkill.md
+      - D — Error surge: runbooks/error-surge.md
+  - Diagrams: diagrams.md

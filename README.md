@@ -57,6 +57,7 @@ Requirements: Docker running, `k3d`, `kubectl`, `helm`, `uv` — `./scripts/pref
 | `make traffic` | 5 rps × 30s clean checkouts |
 | `make verify` | scripted trace/log/metric checks |
 | `make lint` | `ruff check .` |
+| `make docs` | serve the docs site on :8000 |
 
 ## Chaos switches
 
@@ -68,12 +69,16 @@ Requirements: Docker running, `k3d`, `kubectl`, `helm`, `uv` — `./scripts/pref
 ./scripts/chaos.sh reset       # everything back to normal
 ```
 
-## Scenario runbooks
+## Docs & scenario runbooks
 
-- [docs/runbook-log-levels.md](docs/runbook-log-levels.md) — TRACE→ERROR hierarchy, runtime level switching
-- [docs/runbook-latency-bottleneck.md](docs/runbook-latency-bottleneck.md) — find a slow span in the waterfall
-- [docs/runbook-oomkill.md](docs/runbook-oomkill.md) — pod saturation → OOMKill → self-heal
-- [docs/runbook-error-surge.md](docs/runbook-error-surge.md) — 500s surge, RED metrics, error spans
+The full MkDocs site lives in `docs/` — read it in place or serve it with
+`make docs` (or `uv run --group docs mkdocs serve`).
+
+- [docs/index.md](docs/index.md) — docs landing page
+- [docs/runbooks/log-levels.md](docs/runbooks/log-levels.md) — TRACE→ERROR hierarchy, runtime level switching
+- [docs/runbooks/latency-bottleneck.md](docs/runbooks/latency-bottleneck.md) — find a slow span in the waterfall
+- [docs/runbooks/oomkill.md](docs/runbooks/oomkill.md) — pod saturation → OOMKill → self-heal
+- [docs/runbooks/error-surge.md](docs/runbooks/error-surge.md) — 500s surge, RED metrics, error spans
 - [docs/architecture.md](docs/architecture.md) — how it's wired
 
 ## Layout
@@ -86,5 +91,5 @@ infra/k3d           cluster config          infra/helm/values   stack values
 infra/k8s           service manifests + ingress + ServiceMonitor
 dashboards/         auto-provisioned Grafana JSON (RED + pod saturation)
 scripts/            bring-up, traffic, chaos, verify
-diagrams/           4 draw.io diagrams      docs/               runbooks
+diagrams/           4 draw.io diagrams      docs/               MkDocs site
 ```

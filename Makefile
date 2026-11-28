@@ -3,7 +3,7 @@
 CLUSTER  := telemetrymesh
 GATEWAY  := http://mesh.localtest.me:8080
 
-.PHONY: help preflight cluster stack build deploy up down forward traffic verify lint
+.PHONY: help preflight cluster stack build deploy up down forward traffic verify lint docs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_%-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -40,3 +40,6 @@ verify: ## End-to-end observability signal check
 
 lint: ## Ruff lint + format check
 	uvx ruff check .
+
+docs: ## Serve the docs site on :8000
+	uv run --group docs mkdocs serve

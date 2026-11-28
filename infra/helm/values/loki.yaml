@@ -27,6 +27,14 @@ singleBinary:
   replicas: 1
   persistence:
     enabled: false
+  # With persistence off the chart mounts nothing at /var/loki and the root FS
+  # is read-only — give it an ephemeral emptyDir instead.
+  extraVolumes:
+    - name: storage
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: storage
+      mountPath: /var/loki
   resources:
     requests:
       cpu: 50m
@@ -46,6 +54,10 @@ gateway:
   enabled: false
 
 lokiCanary:
+  enabled: false
+
+# Chart validation fails if the helm test pod is enabled without the canary.
+test:
   enabled: false
 
 chunksCache:
