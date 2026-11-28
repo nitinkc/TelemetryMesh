@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: otelcol
+  namespace: obs
+spec:
+  namespaceSelector:
+    matchNames:
+      - obs
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: obs-otelcol
+  endpoints:
+    - port: prometheus
+      interval: 15s

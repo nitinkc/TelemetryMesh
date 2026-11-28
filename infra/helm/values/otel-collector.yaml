@@ -1,0 +1,106 @@
+# open-telemetry/opentelemetry-collector — the lab's telemetry hub.
+# Receives OTLP from the FastAPI services, fans out to Tempo (traces),
+# Prometheus (metrics incl. spanmetrics-derived RED), and Loki (logs).
+
+fullnameOverride: otelcol
+mode: deployment
+replicaCount: 1
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    hostPort: 0
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    hostPort: 0
+  prometheus:
+    enabled: true
+    containerPort: 8889
+    servicePort: 8889
+    protocol: TCP
+  metrics:
+    enabled: false
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 75
+      spike_limit_percentage: 25
+    batch: {}
+
+  connectors:
+    # Derives RED metrics (calls_total, duration histogram) straight from spans.
+    spanmetrics:
+      histogram:
+        explicit:
+          buckets: [25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2500ms, 5s, 10s]
+      dimensions:
+        - name: http.request.method
+        - name: http.response.status_code
+          default: unknown
+      exemplars:
+        enabled: true
+        max_per_data_point: 5
+
+  exporters:
+    otlp/tempo:
+      endpoint: obs-tempo.obs.svc.cluster.local:4317
+      tls:
+        insecure: true
+
+    otlphttp/loki:
+      endpoint: http://obs-loki.obs.svc.cluster.local:3100/otlp
+      tls:
+        insecure: true
+
+    prometheus:
+      endpoint: 0.0.0.0:8889
+      resource_to_telemetry_conversion:
+        enabled: true
+
+    debug:
+      verbosity: basic
+      sampling_initial: 5
+      sampling_thereafter: 200
+
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp/tempo, spanmetrics]
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [prometheus]
+      metrics/spanmetrics:
+        receivers: [spanmetrics]
+        processors: [batch]
+        exporters: [prometheus]
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlphttp/loki, debug]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 384Mi

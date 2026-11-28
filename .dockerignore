@@ -1,0 +1,11 @@
+.venv/
+**/__pycache__/
+*.pyc
+.git/
+.idea/
+docs/
+diagrams/
+dashboards/
+infra/
+scripts/
+site/

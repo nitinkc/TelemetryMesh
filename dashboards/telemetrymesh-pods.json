@@ -1,0 +1,145 @@
+{
+  "title": "TelemetryMesh — Pod Saturation",
+  "uid": "tmesh-pods",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "utc",
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "tags": ["telemetrymesh", "pods", "saturation"],
+  "templating": {
+    "list": [
+      {
+        "name": "pod",
+        "label": "Pod",
+        "type": "query",
+        "query": "label_values(container_memory_working_set_bytes{namespace=\"mesh\", pod!=\"\"}, pod)",
+        "includeAll": true,
+        "allValue": ".+",
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "refresh": 2
+      }
+    ]
+  },
+  "annotations": { "list": [] },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Memory working set vs 256Mi limit",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 268435456 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_memory_working_set_bytes{namespace=\"mesh\", container!=\"\", pod=~\"$pod\"}",
+          "legendFormat": "{{pod}} used"
+        },
+        {
+          "refId": "B",
+          "expr": "kube_pod_container_resource_limits{namespace=\"mesh\", resource=\"memory\", pod=~\"$pod\"}",
+          "legendFormat": "{{pod}} limit"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "CPU usage vs 300m limit",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"mesh\", container!=\"\", pod=~\"$pod\"}[1m]))",
+          "legendFormat": "{{pod}} cpu cores"
+        },
+        {
+          "refId": "B",
+          "expr": "kube_pod_container_resource_limits{namespace=\"mesh\", resource=\"cpu\", pod=~\"$pod\"}",
+          "legendFormat": "{{pod}} limit"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Container restarts (OOMKills show up here)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "min": 0 },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(kube_pod_container_status_restarts_total{namespace=\"mesh\", pod=~\"$pod\"}[5m])",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Last terminated reason = OOMKilled",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "healthy", "color": "green" }, "1": { "text": "OOMKilled", "color": "red" } } }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "kube_pod_container_status_last_terminated_reason{namespace=\"mesh\", reason=\"OOMKilled\", pod=~\"$pod\"}",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    }
+  ]
+}

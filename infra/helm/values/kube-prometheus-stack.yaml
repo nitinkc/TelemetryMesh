@@ -1,0 +1,92 @@
+# kube-prometheus-stack — Prometheus + Grafana + kubelet/cAdvisor metrics.
+# Alertmanager off to keep the laptop footprint small.
+#
+# Service names this produces (release name = obs-prom):
+#   obs-prom-grafana                        (Grafana UI, :80)
+#   obs-prom-kube-prometheus-stack-prometheus (Prometheus, :9090)
+#   obs-prom-kube-state-metrics             (pod limit/request metrics)
+#   obs-prom-prometheus-node-exporter       (node metrics)
+
+alertmanager:
+  enabled: false
+
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+# Pick up *any* ServiceMonitor/PodMonitor in the cluster, not just ones
+# carrying the helm release label.
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    retention: 2d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+grafana:
+  enabled: true
+  adminPassword: admin
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      folderAnnotation: grafana_folder
+  additionalDataSources:
+    # Chart's built-in Prometheus datasource gets a random UID — add our own
+    # with a fixed UID so dashboard JSON can reference it deterministically.
+    - name: Prometheus-lab
+      uid: prometheus
+      type: prometheus
+      access: proxy
+      url: http://obs-prom-kube-prometheus-stack-prometheus:9090
+      jsonData:
+        exemplarTraceIdDestinations:
+          - name: trace_id
+            datasourceUid: tempo
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://obs-loki.obs.svc.cluster.local:3100
+      jsonData:
+        maxLines: 1000
+        derivedFields:
+          - name: trace_id
+            datasourceUid: tempo
+            matcherRegex: '"trace_id":\s*"([0-9a-f]{32})"'
+            url: "$${__value.raw}"
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://obs-tempo.obs.svc.cluster.local:3100
+      jsonData:
+        httpMethod: GET
+        nodeGraph:
+          enabled: true
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: "-1h"
+          spanEndTimeShift: "1h"
+          filterByTraceID: true
+          customQuery: true
+          query: '{service_name=~".+"} |= "$${__span.traceId}"'
+        tracesToMetrics:
+          datasourceUid: prometheus
+          spanStartTimeShift: "-1h"
+          spanEndTimeShift: "1h"
+          tags:
+            - key: service.name
+              value: service_name
+        serviceMap:
+          datasourceUid: prometheus
+
+defaultDashboardsTimezone: utc

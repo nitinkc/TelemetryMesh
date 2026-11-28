@@ -1,0 +1,20 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: telemetrymesh
+servers: 1
+agents: 0
+# Host :8080 -> Traefik load balancer :80. Ingress host is mesh.localtest.me
+# (resolves to 127.0.0.1, no /etc/hosts edit needed):
+#   curl http://mesh.localtest.me:8080/checkout
+ports:
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+options:
+  k3d:
+    wait: true
+    timeout: "120s"
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

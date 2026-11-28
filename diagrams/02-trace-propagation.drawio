@@ -1,0 +1,67 @@
+<mxfile host="Electron">
+  <diagram id="waterfall" name="Trace Propagation Waterfall">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="TelemetryMesh — W3C Trace Propagation &amp; Span Waterfall" style="text;html=1;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="10" width="560" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="hdr" value="traceparent: 00-&lt;trace-id&gt;-&lt;parent-span-id&gt;-01&lt;br&gt;version │ shared trace-id │ parent span-id │ sampled flag&lt;br&gt;&lt;br&gt;Injected by every httpx CLIENT span; extracted by each FastAPI SERVER middleware." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;" vertex="1" parent="1">
+          <mxGeometry x="40" y="50" width="520" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="t0" value="t=0" style="text;html=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="280" y="140" width="40" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1" value="t=1s" style="text;html=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="620" y="140" width="40" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="t=2s" style="text;html=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="960" y="140" width="40" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3" value="t=2.6s" style="text;html=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="140" width="50" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-edge" value="edge-gateway" style="text;html=1;fontStyle=1;align=right;" vertex="1" parent="1">
+          <mxGeometry x="40" y="180" width="220" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-order" value="order-service" style="text;html=1;fontStyle=1;align=right;" vertex="1" parent="1">
+          <mxGeometry x="40" y="230" width="220" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-pay" value="payment-service" style="text;html=1;fontStyle=1;align=right;" vertex="1" parent="1">
+          <mxGeometry x="40" y="300" width="220" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-inv" value="inventory-service" style="text;html=1;fontStyle=1;align=right;" vertex="1" parent="1">
+          <mxGeometry x="40" y="370" width="220" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-edge-server" value="SERVER  POST /checkout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="280" y="180" width="880" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-order-client" value="CLIENT → order-service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="288" y="212" width="840" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-order-server" value="SERVER  POST /checkout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="296" y="242" width="820" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-pay-client" value="CLIENT → /charge" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="310" y="286" width="90" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-pay-server" value="SERVER /charge  ERROR 500" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="318" y="316" width="74" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-inv-client" value="CLIENT → /reserve?delay=2500" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="310" y="356" width="800" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="s-inv-server" value="SERVER /reserve  — slow DB lock, ~2.5s" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="318" y="386" width="790" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend" value="Legend:  blue = SERVER span   green = CLIENT span   red = otel.status_code=ERROR   amber = injected latency" style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="720" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="All spans share one trace-id. trace_id appears in every JSON log line (Loki)&lt;br&gt;and as the exemplar label on spanmetrics series (Prometheus)." style="text;html=1;fontSize=11;align=left;" vertex="1" parent="1">
+          <mxGeometry x="40" y="480" width="720" height="40" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

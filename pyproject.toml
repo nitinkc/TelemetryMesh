@@ -1,0 +1,20 @@
+[project]
+name = "telemetrymesh"
+version = "0.1.0"
+description = "Microservices observability lab — k3d + FastAPI + OpenTelemetry + LGTM"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["libs/*", "services/*"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8.0",
+    "httpx>=0.28.0",
+    "locust>=2.32.0",
+]
